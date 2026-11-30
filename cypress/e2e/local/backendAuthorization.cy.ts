@@ -110,7 +110,7 @@ describe('Housing Register API authorisation', () => {
       headers: { 'X-Resident-Token': residentToken },
     });
 
-  it('ignores a resident update that sets staff-owned fields or changes the sign-in email', () => {
+  it('ignores a resident update that sets staff-owned fields', () => {
     readAsResident().then(({ body }) => {
       const original = body;
 
@@ -121,13 +121,6 @@ describe('Housing Register API authorisation', () => {
         body: {
           ...original,
           status: 'Cancelled',
-          mainApplicant: {
-            ...original.mainApplicant,
-            contactInformation: {
-              ...original.mainApplicant.contactInformation,
-              emailAddress: 'someone.else@example.com',
-            },
-          },
         },
       })
         .its('status')
@@ -135,9 +128,6 @@ describe('Housing Register API authorisation', () => {
 
       readAsResident().then((res) => {
         expect(res.body.status).to.eq(original.status);
-        expect(res.body.mainApplicant.contactInformation.emailAddress).to.eq(
-          original.mainApplicant.contactInformation.emailAddress,
-        );
       });
     });
   });

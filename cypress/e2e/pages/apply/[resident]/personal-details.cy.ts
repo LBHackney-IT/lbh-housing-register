@@ -38,6 +38,53 @@ describe('Apply resident section page', () => {
     cy.contains('Saving...');
   });
 
+  const openPersonalDetails = () => {
+    ApplyHouseholdPage.visit();
+    ApplyHouseholdPage.getContinueToNextStepLink().scrollIntoView().click();
+    ApplyExpectPage.getContinueToNextStepButton().click();
+    ApplyOverviewPage.getApplicantButton(personId).click();
+    ApplyResidentIndexPage.getPersonalDetailsSectionLink().click();
+    ApplyResidentPersonalDetailsPage.getApplyResidentSectionPage().should(
+      'be.visible',
+    );
+  };
+
+  it('locks the email address the resident signs in with', () => {
+    cy.mockHousingRegisterApiGetApplications(applicationId, application, true);
+
+    openPersonalDetails();
+
+    ApplyResidentPersonalDetailsPage.getEmailInput().should(
+      'have.attr',
+      'readonly',
+    );
+    ApplyResidentPersonalDetailsPage.getEmailInput().should(
+      'have.value',
+      application.mainApplicant.contactInformation.emailAddress,
+    );
+    cy.contains(
+      'You use this email address to sign in, so it cannot be changed.',
+    );
+  });
+
+  it('leaves the email address editable when none has been saved yet', () => {
+    cy.mockHousingRegisterApiGetApplications(
+      applicationId,
+      {
+        ...application,
+        mainApplicant: { ...application.mainApplicant, contactInformation: {} },
+      },
+      true,
+    );
+
+    openPersonalDetails();
+
+    ApplyResidentPersonalDetailsPage.getEmailInput().should(
+      'not.have.attr',
+      'readonly',
+    );
+  });
+
   it('shows an error messages when the section save fails', () => {
     const errorCode = StatusCodes.CONFLICT;
     cy.mockHousingRegisterApiGetApplications(applicationId, application, true);

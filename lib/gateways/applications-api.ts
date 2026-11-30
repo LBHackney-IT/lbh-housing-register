@@ -222,7 +222,8 @@ export const downloadNovaletExport = async (
   filename: string,
   req: AuthenticatedRequest,
 ): Promise<AxiosResponse> => {
-  const url = `reporting/novaletexport/${filename}`;
+  const safeFilename = encodeURIComponent(filename);
+  const url = `reporting/novaletexport/${safeFilename}`;
   return await (
     await authenticatedHousingAxios(req)
   ).get(url, {
@@ -256,7 +257,8 @@ export const approveNovaletExport = async (
   filename: string,
   req: AuthenticatedRequest,
 ): Promise<AxiosResponse | null> => {
-  const url = `reporting/approvenovaletexport/${filename}`;
+  const safeFilename = encodeURIComponent(filename);
+  const url = `reporting/approvenovaletexport/${safeFilename}`;
   return await (await authenticatedHousingAxios(req)).post(url, { filename });
 };
 

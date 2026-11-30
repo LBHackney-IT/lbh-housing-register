@@ -26,7 +26,17 @@ const endpoint: NextApiHandler = async (
   }
 
   try {
-    const fileName = req.query.fileName as string;
+    const rawFileName = req.query.fileName;
+    if (
+      typeof rawFileName !== 'string' ||
+      !/^[A-Za-z0-9._-]+$/.test(rawFileName)
+    ) {
+      res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ message: 'Invalid file name' });
+      return;
+    }
+    const fileName = rawFileName;
     const response = await approveNovaletExport(fileName, req);
 
     if (response) {

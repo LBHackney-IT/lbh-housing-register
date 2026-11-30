@@ -14,20 +14,18 @@ import {
 import { getUser } from '../../../lib/utils/users';
 import { ApplicationStatus } from '../../../lib/types/application-status';
 
+// Every template is sent before the application is submitted or disqualified,
+// so nothing is sent once it is past draft.
+const STATUSES_ALLOWING_EMAILS: readonly string[] = [
+  ApplicationStatus.DRAFT,
+  ApplicationStatus.MANUAL_DRAFT,
+];
+
 // This endpoint sends real emails via GOV.UK Notify, so it must not trust
 // client-supplied email/personalisation/reference values - a caller could
 // otherwise trigger arbitrary Hackney-branded emails to any address. Instead,
 // it authorises the caller against their own application (via their session)
 // and builds the entire NotifyRequest server-side from that stored record.
-//
-// Every template is sent while the resident is still completing or leaving
-// their application: new-application and medical before submission, and
-// disqualify before the status changes. Once the application is past draft
-// these emails must not be sent again, so the status is checked too.
-const STATUSES_ALLOWING_EMAILS: readonly string[] = [
-  ApplicationStatus.DRAFT,
-  ApplicationStatus.MANUAL_DRAFT,
-];
 const endpoint: NextApiHandler = async (
   req: NextApiRequest,
   res: NextApiResponse,
@@ -49,7 +47,7 @@ const endpoint: NextApiHandler = async (
       return;
     }
 
-    application = await getApplication(applicationId);
+    application = await getApplication(applicationId, req);
   } catch (error) {
     console.error('Unable to load application for Notify', error);
     res

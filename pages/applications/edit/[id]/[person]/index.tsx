@@ -147,7 +147,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     person: string;
   };
 
-  const data = await getApplication(id);
+  const data = await getApplication(id, context.req);
   if (!data) {
     return {
       notFound: true,

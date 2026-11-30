@@ -194,6 +194,7 @@ describe('User views a resident application', () => {
 
       cy.visit(`/applications/view/${applicationId}`);
 
+      ApplicationsPage.getViewApplicationPage().should('be.visible');
       cy.contains('h2', 'Access denied').should('not.exist');
       ApplicationsPage.getSensitiveDataButton().should('be.visible');
       ApplicationsPage.getEditApplicantButton().should('not.exist');

@@ -154,6 +154,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
       user?.email ?? '',
       page,
       pageSize,
+      context.req,
     );
   } catch (err) {
     const status = getErrorStatusCode(err);

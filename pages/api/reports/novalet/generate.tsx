@@ -26,7 +26,7 @@ const endpoint: NextApiHandler = async (
   }
 
   try {
-    const response = await generateNovaletExport();
+    const response = await generateNovaletExport(req);
 
     res.status(response.status);
 

@@ -194,7 +194,7 @@ describe('/api/notify/[template]', () => {
       await endpoint(req, res);
 
       expect(jsonParseSpy).not.toHaveBeenCalled();
-      expect(getApplicationMock).toHaveBeenCalledWith(applicationId);
+      expect(getApplicationMock).toHaveBeenCalledWith(applicationId, req);
       expect(buildDisqualifyNotifyRequestMock).toHaveBeenCalledWith(
         mockApplication,
       );
@@ -209,7 +209,7 @@ describe('/api/notify/[template]', () => {
 
       expect(getUserMock).toHaveBeenCalledWith(req);
       expect(getApplicationMock).toHaveBeenCalledTimes(1);
-      expect(getApplicationMock).toHaveBeenCalledWith(applicationId);
+      expect(getApplicationMock).toHaveBeenCalledWith(applicationId, req);
     });
   });
 

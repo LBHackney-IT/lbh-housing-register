@@ -7,6 +7,7 @@ const SENSITIVE_HEADERS = new Set([
   'cookie',
   'set-cookie',
   'x-api-key',
+  'x-resident-token',
 ]);
 
 // Setting `dataCollection` at all switches omitted fields onto the SDK defaults,

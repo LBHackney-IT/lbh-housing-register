@@ -80,13 +80,44 @@ describe('Housing Register API authorisation', () => {
       .should('eq', StatusCodes.FORBIDDEN);
   });
 
+  it('refuses an update that has no resident token', () => {
+    cy.request({
+      method: 'PATCH',
+      url: apiUrl(`applications/${applicationId}`),
+      body: { id: applicationId },
+      failOnStatusCode: false,
+    })
+      .its('status')
+      .should('eq', StatusCodes.FORBIDDEN);
+  });
+
+  it('refuses an update with a resident token that belongs to a different application', () => {
+    cy.request({
+      method: 'PATCH',
+      url: apiUrl(`applications/${faker.string.uuid()}`),
+      headers: { 'X-Resident-Token': residentToken },
+      body: {},
+      failOnStatusCode: false,
+    })
+      .its('status')
+      .should('eq', StatusCodes.FORBIDDEN);
+  });
+
+  // The resident reads their own application with their token, as the BFF does.
+  const readAsResident = () =>
+    cy.request({
+      url: apiUrl(`applications/${applicationId}`),
+      headers: { 'X-Resident-Token': residentToken },
+    });
+
   it('ignores a resident update that sets staff-owned fields or changes the sign-in email', () => {
-    cy.request(apiUrl(`applications/${applicationId}`)).then(({ body }) => {
+    readAsResident().then(({ body }) => {
       const original = body;
 
       cy.request({
         method: 'PATCH',
         url: apiUrl(`applications/${applicationId}`),
+        headers: { 'X-Resident-Token': residentToken },
         body: {
           ...original,
           status: 'Cancelled',
@@ -98,10 +129,11 @@ describe('Housing Register API authorisation', () => {
             },
           },
         },
-        failOnStatusCode: false,
-      });
+      })
+        .its('status')
+        .should('eq', StatusCodes.OK);
 
-      cy.request(apiUrl(`applications/${applicationId}`)).then((res) => {
+      readAsResident().then((res) => {
         expect(res.body.status).to.eq(original.status);
         expect(res.body.mainApplicant.contactInformation.emailAddress).to.eq(
           original.mainApplicant.contactInformation.emailAddress,

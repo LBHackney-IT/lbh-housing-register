@@ -1,27 +1,16 @@
 import { NextApiRequest } from 'next';
 
-import {
-  getSession,
-  hasAnyPermissions,
-  hasReadOnlyPermissionOnly,
-} from '../auth/staff';
+import { getSession, hasWritePermissions } from '../auth/staff';
 import { getUser } from './users';
 
 export type ApplicationAccess = 'allowed' | 'unauthenticated' | 'forbidden';
-
-const isWritableStaff = (
-  staff: Awaited<ReturnType<typeof getSession>>,
-): boolean =>
-  Boolean(
-    staff && hasAnyPermissions(staff) && !hasReadOnlyPermissionOnly(staff),
-  );
 
 export const getApplicationAccess = async (
   req: NextApiRequest,
   id: string,
 ): Promise<ApplicationAccess> => {
   const staff = await getSession(req);
-  if (isWritableStaff(staff)) return 'allowed';
+  if (hasWritePermissions(staff)) return 'allowed';
 
   const resident = getUser(req);
   if (resident?.application_id === id) return 'allowed';
@@ -38,7 +27,7 @@ export const getStaffWriteAccess = async (
   req: NextApiRequest,
 ): Promise<ApplicationAccess> => {
   const staff = await getSession(req);
-  if (isWritableStaff(staff)) return 'allowed';
+  if (hasWritePermissions(staff)) return 'allowed';
 
   const resident = getUser(req);
   if (!staff && !resident) return 'unauthenticated';

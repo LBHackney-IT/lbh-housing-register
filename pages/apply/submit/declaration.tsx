@@ -67,7 +67,7 @@ const Declaration = (): JSX.Element => {
           completeApplication(application),
         ).unwrap();
         await dispatch(createEvidenceRequest(application)).unwrap();
-        // Replace the state after successful submission in the store
+        // Replace the state after successful submission in the store avoiding race conditions.
         dispatch(applicationSubmitted(submitted));
         router.push('/apply/confirmation');
       } catch (error) {

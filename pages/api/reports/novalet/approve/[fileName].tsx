@@ -27,7 +27,7 @@ const endpoint: NextApiHandler = async (
 
   try {
     const fileName = req.query.fileName as string;
-    const response = await approveNovaletExport(fileName);
+    const response = await approveNovaletExport(fileName, req);
 
     if (response) {
       res.status(response.status);

@@ -90,9 +90,11 @@ Requires any authorised staff role, then rejects read-only-only. Officer, admin,
 
 A resident may mutate **only** the application id in their own cookie for `PATCH` and `complete`; that path does not use staff roles.
 
+The Housing Register API checks `PATCH` again, so it does not rely on this BFF check alone. The API decides who may call each route by a single rule, not per use case (see the API's `RouteAccessFilter`). `PATCH /api/v1/applications/{id}` accepts writable staff or the resident of that application, and refuses every other caller with 403. The BFF forwards both credentials on every call (`authenticatedHousingAxios`): the staff Cognito ID token as `Authorization`, and the resident's own token from the `housing_user` cookie as `X-Resident-Token`. A resident's update is also limited to `person`, `address`, `contactInformation` and `questions`, and the stored sign-in email is kept.
+
 **Notes** (`POST /api/applications/[id]/note`) use `getStaffWriteAccess`: writable staff only. Residents get 403 even for their own application, so a resident can't write entries into staff history. Read-only staff get 403, and no session gets 401. The Housing Register API checks again: it returns 403 unless the forwarded Cognito token is in an admin, manager or officer group.
 
-**Evidence** (`POST /api/applications/[id]/evidence`) use `getResidentApplicationAccess`: the resident's own application only. Staff get 401 because they have no resident session. The body is reduced to `documentTypes` from the list offered to residents, so `userRequestedBy` and other fields are dropped. The BFF passes the resident's own token to the backend in an `X-Resident-Token` header, and the backend returns 403 unless it is valid and belongs to that application. It also returns 409 unless the application is `Submitted`, and the step only runs during submission.
+**Evidence** (`POST /api/applications/[id]/evidence`) use `getResidentApplicationAccess`: the resident's own application only. Staff get 401 because they have no resident session. The body is reduced to `documentTypes` from the list offered to residents, so `userRequestedBy` and other fields are dropped. The API accepts this only from the resident of that application (their `X-Resident-Token`) and returns 403 to anyone else. It also returns 409 unless the application is `Submitted`, and the step only runs during submission.
 
 ### Reports APIs
 

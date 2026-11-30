@@ -30,7 +30,7 @@ const endpoint: NextApiHandler = async (
     // Axios rejects non-2xx into the catch below - a resolved response is
     // always a real AxiosResponse (the gateway's `| null` return type was
     // inaccurate), so the old `if (file)` / 404 else was unreachable.
-    const file = await downloadNovaletExport(fileName);
+    const file = await downloadNovaletExport(fileName, req);
 
     res.status(file.status);
     const contentType = file.headers['content-type'];

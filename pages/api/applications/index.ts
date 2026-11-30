@@ -23,7 +23,7 @@ const endpoint: NextApiHandler = async (
         const user = getUser(req);
         const id = user?.application_id;
         if (id) {
-          const data = await getApplication(id);
+          const data = await getApplication(id, req);
           res.status(StatusCodes.OK).json(data);
         } else {
           res

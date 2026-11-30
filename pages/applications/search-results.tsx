@@ -100,6 +100,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
     searchString,
     page,
     pageSize,
+    context.req,
   );
 
   return {

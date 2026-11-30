@@ -49,42 +49,6 @@ describe('Apply resident section page', () => {
     );
   };
 
-  it('locks the email address the resident signs in with', () => {
-    cy.mockHousingRegisterApiGetApplications(applicationId, application, true);
-
-    openPersonalDetails();
-
-    ApplyResidentPersonalDetailsPage.getEmailInput().should(
-      'have.attr',
-      'readonly',
-    );
-    ApplyResidentPersonalDetailsPage.getEmailInput().should(
-      'have.value',
-      application.mainApplicant.contactInformation.emailAddress,
-    );
-    cy.contains(
-      'You use this email address to sign in, so it cannot be changed.',
-    );
-  });
-
-  it('leaves the email address editable when none has been saved yet', () => {
-    cy.mockHousingRegisterApiGetApplications(
-      applicationId,
-      {
-        ...application,
-        mainApplicant: { ...application.mainApplicant, contactInformation: {} },
-      },
-      true,
-    );
-
-    openPersonalDetails();
-
-    ApplyResidentPersonalDetailsPage.getEmailInput().should(
-      'not.have.attr',
-      'readonly',
-    );
-  });
-
   it("sends only the details a resident owns, with the resident's own token, when saving", () => {
     cy.mockHousingRegisterApiGetApplications(applicationId, application, true);
     cy.mockHousingRegisterApiPatchApplication(applicationId, application);

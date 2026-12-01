@@ -9,7 +9,10 @@ import {
   SummaryListRow as Row,
 } from '../../components/summary-list';
 import ApplicantSummary from '../../components/application/ApplicantSummary';
-import { selectApplicantsMemorised } from '../../lib/store/applicant';
+import {
+  applicantHasId,
+  selectApplicantsMemorised,
+} from '../../lib/store/applicant';
 import { useAppSelector } from '../../lib/store/hooks';
 import { applicationSteps } from '../../lib/utils/resident';
 import withApplication from '../../lib/hoc/withApplication';
@@ -88,12 +91,12 @@ const ApplicationPersonsOverview = (): JSX.Element => {
                     tasks={tasks}
                     applicantLinkTestId={applicant.person?.id}
                   />
-                  {tasks.remaining === 0 && (
+                  {tasks.remaining === 0 && applicantHasId(applicant) && (
                     <ButtonLink
-                      href={`/apply/${applicant.person?.id}/summary`}
+                      href={`/apply/${applicant.person.id}/summary`}
                       secondary={true}
                       additionalCssClasses="lbh-!-margin-top-0 lbh-!-margin-bottom-0"
-                      dataTestId={`test-apply-overview-check-answers-${applicant.person?.id}`}
+                      dataTestId={`test-apply-overview-check-answers-${applicant.person.id}`}
                     >
                       Check answers
                     </ButtonLink>

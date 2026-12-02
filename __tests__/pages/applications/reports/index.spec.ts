@@ -67,6 +67,9 @@ describe('reports page authorization', () => {
       props: { user, reportsData: reports },
     });
 
-    expect(applicationApi.listNovaletExports).toHaveBeenCalledWith(30);
+    expect(applicationApi.listNovaletExports).toHaveBeenCalledWith(
+      30,
+      context.req,
+    );
   });
 });

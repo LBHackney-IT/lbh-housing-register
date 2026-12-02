@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from 'next';
 import { AddNoteToHistoryRequest } from '../../../../domain/HousingApi';
 import { addNoteToHistory } from '../../../../lib/gateways/applications-api';
-import { getApplicationAccess } from '../../../../lib/utils/requestAuth';
+import { getStaffWriteAccess } from '../../../../lib/utils/requestAuth';
 
 const endpoint: NextApiHandler = async (
   req: NextApiRequest,
@@ -17,20 +17,9 @@ const endpoint: NextApiHandler = async (
     return;
   }
 
-  let request: AddNoteToHistoryRequest;
-  try {
-    request = JSON.parse(req.body);
-  } catch (error) {
-    console.error('Unable to parse note request body', error);
-    res
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ message: 'Unable to parse request' });
-    return;
-  }
-
   const id = req.query.id as string;
 
-  const access = await getApplicationAccess(req, id);
+  const access = await getStaffWriteAccess(req);
   if (access !== 'allowed') {
     res
       .status(
@@ -42,6 +31,17 @@ const endpoint: NextApiHandler = async (
         message:
           access === 'unauthenticated' ? 'Unauthorized' : 'Access denied',
       });
+    return;
+  }
+
+  let request: AddNoteToHistoryRequest;
+  try {
+    request = JSON.parse(req.body);
+  } catch (error) {
+    console.error('Unable to parse note request body', error);
+    res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: 'Unable to parse request' });
     return;
   }
 

@@ -37,7 +37,10 @@ describe('User views a resident application', () => {
         .first()
         .invoke('attr', 'href')
         .then((href) => {
-          const targetId = href.split('/').pop();
+          const targetId = href?.split('/').pop();
+          if (!targetId) {
+            throw new Error('View application link has no application id');
+          }
           cy.mockActivityHistoryApiEmptyResponse(targetId);
           ApplicationsPage.getViewApplicationLink().first().click();
         });
@@ -90,7 +93,10 @@ describe('User views a resident application', () => {
         .first()
         .invoke('attr', 'href')
         .then((href) => {
-          const targetId = href.split('/').pop();
+          const targetId = href?.split('/').pop();
+          if (!targetId) {
+            throw new Error('View application link has no application id');
+          }
           cy.mockActivityHistoryApiEmptyResponse(targetId);
           ApplicationsPage.getViewApplicationLink().first().click();
         });
@@ -188,6 +194,7 @@ describe('User views a resident application', () => {
 
       cy.visit(`/applications/view/${applicationId}`);
 
+      ApplicationsPage.getViewApplicationPage().should('be.visible');
       cy.contains('h2', 'Access denied').should('not.exist');
       ApplicationsPage.getSensitiveDataButton().should('be.visible');
       ApplicationsPage.getEditApplicantButton().should('not.exist');

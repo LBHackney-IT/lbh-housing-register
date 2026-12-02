@@ -164,6 +164,9 @@ export const hasReadOnlyPermissionOnly = (
   );
 };
 
+export const hasWritePermissions = (user?: StaffUserWithPermissions): boolean =>
+  Boolean(user && hasAnyPermissions(user) && !hasReadOnlyPermissionOnly(user));
+
 export const getRedirect = (
   user?: StaffUserWithPermissions,
   writePermissionsRequired?: boolean,

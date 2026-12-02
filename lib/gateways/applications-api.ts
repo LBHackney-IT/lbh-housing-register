@@ -38,9 +38,12 @@ const emptyActivityHistoryPagedResult: ActivityHistoryPagedResult =
 export const getApplications = async (
   page: string,
   pageSize: string,
+  req: AuthenticatedRequest,
 ): Promise<PaginatedSearchResultsResponse | null> => {
   return (
-    await housingAxios().get('applications', {
+    await (
+      await authenticatedHousingAxios(req)
+    ).get('applications', {
       params: { Page: parseInt(page), PageSize: parseInt(pageSize) },
     })
   ).data;
@@ -50,16 +53,19 @@ export const getApplicationsByStatus = async (
   status: string,
   page: string,
   pageSize: string,
+  req: AuthenticatedRequest,
 ): Promise<PaginatedSearchResultsResponse | null> => {
   return (
-    await housingAxios().get('applications/ListApplicationsByStatus', {
+    await (
+      await authenticatedHousingAxios(req)
+    ).get('applications/ListApplicationsByStatus', {
       params: { status, Page: parseInt(page), PageSize: parseInt(pageSize) },
     })
   ).data;
 };
 
-export const getApplicationStatusCounts = async () => {
-  return await housingAxios()
+export const getApplicationStatusCounts = async (req: AuthenticatedRequest) => {
+  return await (await authenticatedHousingAxios(req))
     .get('applications/breakdown/status')
     .then((response) => response.data);
 };
@@ -69,9 +75,12 @@ export const getApplicationsByStatusAndAssignedTo = async (
   assignedTo: string,
   page: string,
   pageSize: string,
+  req: AuthenticatedRequest,
 ): Promise<PaginatedSearchResultsResponse | null> => {
   return (
-    await housingAxios().get('applications/ListApplicationsByAssignedTo', {
+    await (
+      await authenticatedHousingAxios(req)
+    ).get('applications/ListApplicationsByAssignedTo', {
       params: {
         status,
         assignedTo,
@@ -84,10 +93,13 @@ export const getApplicationsByStatusAndAssignedTo = async (
 
 export const getApplicationsByReference = async (
   reference: string,
-  paginationToken?: string,
+  paginationToken: string | undefined,
+  req: AuthenticatedRequest,
 ): Promise<PaginatedApplicationListResponse | null> => {
   return (
-    await housingAxios().get('applications/ListApplicationsByReference', {
+    await (
+      await authenticatedHousingAxios(req)
+    ).get('applications/ListApplicationsByReference', {
       params: {
         reference,
         paginationToken,
@@ -100,9 +112,12 @@ export const searchAllApplications = async (
   searchString: string,
   page: string,
   pageSize: string,
+  req: AuthenticatedRequest,
 ): Promise<PaginatedSearchResultsResponse | null> => {
   return (
-    await housingAxios().post('applications/search', {
+    await (
+      await authenticatedHousingAxios(req)
+    ).post('applications/search', {
       Page: parseInt(page),
       PageSize: parseInt(pageSize),
       QueryString: searchString,
@@ -114,9 +129,10 @@ export const searchAllApplications = async (
 
 export const getApplication = async (
   id: string,
+  req: AuthenticatedRequest,
 ): Promise<Application | null> => {
   const url = `applications/${encodeURIComponent(id)}`;
-  const { data } = await housingAxios().get(url);
+  const { data } = await (await authenticatedHousingAxios(req)).get(url);
   return data;
 };
 
@@ -156,12 +172,16 @@ export const completeApplication = async (
 
 // Evidence requests
 
+// The backend only accepts this from the resident the application belongs to.
 export const createEvidenceRequest = async (
   id: string,
-  request: CreateEvidenceRequest,
+  evidenceRequestBody: CreateEvidenceRequest,
+  req: AuthenticatedRequest,
 ): Promise<Array<EvidenceRequestResponse> | null> => {
   const url = `applications/${encodeURIComponent(id)}/evidence`;
-  const { data } = await housingAxios().post(url, request);
+  const { data } = await (
+    await authenticatedHousingAxios(req)
+  ).post(url, evidenceRequestBody);
   return data;
 };
 
@@ -191,29 +211,36 @@ export const getStats = async (): Promise<Array<Stat> | null> => {
 
 export const listNovaletExports = async (
   numberToReturn: number,
+  req: AuthenticatedRequest,
 ): Promise<unknown> => {
   const url = `reporting/listnovaletfiles?numberToReturn=${numberToReturn}`;
-  const { data } = await housingAxios().get(url);
+  const { data } = await (await authenticatedHousingAxios(req)).get(url);
   return data;
 };
 
 export const downloadNovaletExport = async (
   filename: string,
+  req: AuthenticatedRequest,
 ): Promise<AxiosResponse> => {
-  const url = `reporting/novaletexport/${filename}`;
-  return await housingAxios().get(url, {
+  const safeFilename = encodeURIComponent(filename);
+  const url = `reporting/novaletexport/${safeFilename}`;
+  return await (
+    await authenticatedHousingAxios(req)
+  ).get(url, {
     responseType: 'blob',
   });
 };
 
-export const generateNovaletExport = async (): Promise<AxiosResponse> => {
+export const generateNovaletExport = async (
+  req: AuthenticatedRequest,
+): Promise<AxiosResponse> => {
   const url = `reporting/generatenovaletexport`;
-  return await housingAxios().post(url, null);
+  return await (await authenticatedHousingAxios(req)).post(url, null);
 };
 
 export const downloadInternalReport = async (
   reportDetails: InternalReportRequest,
-  req: NextApiRequest,
+  req: AuthenticatedRequest,
 ): Promise<AxiosResponse> => {
   const url = `reporting/export`;
   return await (
@@ -228,9 +255,11 @@ export const downloadInternalReport = async (
 
 export const approveNovaletExport = async (
   filename: string,
+  req: AuthenticatedRequest,
 ): Promise<AxiosResponse | null> => {
-  const url = `reporting/approvenovaletexport/${filename}`;
-  return await housingAxios().post(url, { filename });
+  const safeFilename = encodeURIComponent(filename);
+  const url = `reporting/approvenovaletexport/${safeFilename}`;
+  return await (await authenticatedHousingAxios(req)).post(url, { filename });
 };
 
 // Application history

@@ -12,6 +12,14 @@ import {
   buildNewApplicationNotifyRequest,
 } from '../../../lib/utils/notifyRequestBuilders';
 import { getUser } from '../../../lib/utils/users';
+import { ApplicationStatus } from '../../../lib/types/application-status';
+
+// Every template is sent before the application is submitted or disqualified,
+// so nothing is sent once it is past draft.
+const STATUSES_ALLOWING_EMAILS: readonly string[] = [
+  ApplicationStatus.DRAFT,
+  ApplicationStatus.MANUAL_DRAFT,
+];
 
 // This endpoint sends real emails via GOV.UK Notify, so it must not trust
 // client-supplied email/personalisation/reference values - a caller could
@@ -39,7 +47,7 @@ const endpoint: NextApiHandler = async (
       return;
     }
 
-    application = await getApplication(applicationId);
+    application = await getApplication(applicationId, req);
   } catch (error) {
     console.error('Unable to load application for Notify', error);
     res
@@ -52,6 +60,13 @@ const endpoint: NextApiHandler = async (
     res
       .status(StatusCodes.NOT_FOUND)
       .json({ message: 'Application not found' });
+    return;
+  }
+
+  if (!STATUSES_ALLOWING_EMAILS.includes(application.status ?? '')) {
+    res
+      .status(StatusCodes.CONFLICT)
+      .json({ message: 'Application is not in a state to send this email' });
     return;
   }
 

@@ -55,7 +55,7 @@ describe('PATCH /api/applications/[id]', () => {
     expect(res._getJSONData()).toEqual({ id: applicationId });
   });
 
-  it('parses the request body before checking application access', async () => {
+  it('checks application access before parsing the request body', async () => {
     const parse = jest.spyOn(JSON, 'parse');
     const access = jest
       .spyOn(requestAuth, 'getApplicationAccess')
@@ -67,8 +67,14 @@ describe('PATCH /api/applications/[id]', () => {
 
     await endpoint(req, res);
 
-    expect(parse).toHaveBeenCalledWith(req.body);
+    const parseIndex = parse.mock.calls.findIndex(
+      ([text]) => text === req.body,
+    );
+    expect(parseIndex).toBeGreaterThanOrEqual(0);
     expect(access).toHaveBeenCalledWith(req, applicationId);
+    expect(access.mock.invocationCallOrder[0]).toBeLessThan(
+      parse.mock.invocationCallOrder[parseIndex],
+    );
   });
 
   it.each([
@@ -115,8 +121,10 @@ describe('PATCH /api/applications/[id]', () => {
   });
 
   describe('error handling', () => {
-    it('returns 400 when the request body cannot be parsed', async () => {
-      const access = jest.spyOn(requestAuth, 'getApplicationAccess');
+    it('returns 400 when access is allowed but the request body cannot be parsed', async () => {
+      const access = jest
+        .spyOn(requestAuth, 'getApplicationAccess')
+        .mockResolvedValue('allowed');
       const update = jest.spyOn(applicationApi, 'updateApplication');
       const { req, res } = request();
       req.body = 'not-json';
@@ -124,13 +132,38 @@ describe('PATCH /api/applications/[id]', () => {
 
       await endpoint(req, res);
 
+      expect(access).toHaveBeenCalledWith(req, applicationId);
       expect(res.statusCode).toBe(StatusCodes.BAD_REQUEST);
       expect(res._getJSONData()).toEqual({
         message: 'Unable to parse request',
       });
-      expect(access).not.toHaveBeenCalled();
       expect(update).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['unauthenticated', StatusCodes.UNAUTHORIZED, 'Unauthorized'],
+      ['forbidden', StatusCodes.FORBIDDEN, 'Access denied'],
+    ] as const)(
+      'returns the %s status without parsing the body when access is denied and the body is malformed',
+      async (access, status, message) => {
+        jest
+          .spyOn(requestAuth, 'getApplicationAccess')
+          .mockResolvedValue(access);
+        const parse = jest.spyOn(JSON, 'parse');
+        const consoleError = jest.spyOn(console, 'error').mockImplementation();
+        const update = jest.spyOn(applicationApi, 'updateApplication');
+        const { req, res } = request();
+        req.body = 'not-json';
+
+        await endpoint(req, res);
+
+        expect(res.statusCode).toBe(status);
+        expect(res._getJSONData()).toEqual({ message });
+        expect(parse).not.toHaveBeenCalledWith('not-json');
+        expect(consoleError).not.toHaveBeenCalled();
+        expect(update).not.toHaveBeenCalled();
+      },
+    );
 
     it('forwards the status and body from an Axios response error', async () => {
       const upstreamBody = { message: 'Bad gateway error thrown by axios' };

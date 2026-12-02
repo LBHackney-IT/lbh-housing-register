@@ -37,4 +37,40 @@ describe('authenticatedHousingAxios', () => {
 
     expect(client.defaults.headers.common.Authorization).toBeUndefined();
   });
+
+  it('forwards the resident token from the housing_user cookie in X-Resident-Token', async () => {
+    getCognitoIdTokenMock.mockResolvedValue(undefined);
+
+    const client = await authenticatedHousingAxios(
+      createRequest({ headers: { cookie: 'housing_user=resident.jwt.token' } }),
+    );
+
+    expect(client.defaults.headers.common['X-Resident-Token']).toBe(
+      'resident.jwt.token',
+    );
+    expect(client.defaults.headers.common.Authorization).toBeUndefined();
+  });
+
+  it('forwards both credentials when a request carries both', async () => {
+    getCognitoIdTokenMock.mockResolvedValue('cognito-id-token');
+
+    const client = await authenticatedHousingAxios(
+      createRequest({ headers: { cookie: 'housing_user=resident.jwt.token' } }),
+    );
+
+    expect(client.defaults.headers.common.Authorization).toBe(
+      'Bearer cognito-id-token',
+    );
+    expect(client.defaults.headers.common['X-Resident-Token']).toBe(
+      'resident.jwt.token',
+    );
+  });
+
+  it('does not send an X-Resident-Token header when there is no resident cookie', async () => {
+    getCognitoIdTokenMock.mockResolvedValue('cognito-id-token');
+
+    const client = await authenticatedHousingAxios(createRequest());
+
+    expect(client.defaults.headers.common['X-Resident-Token']).toBeUndefined();
+  });
 });

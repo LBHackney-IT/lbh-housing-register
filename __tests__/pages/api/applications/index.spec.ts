@@ -95,7 +95,7 @@ describe('POST /api/applications', () => {
     expect(add).toHaveBeenCalledWith(application, req);
   });
 
-  it('parses the body and checks staff authentication once', async () => {
+  it('checks staff authentication once, before parsing the body', async () => {
     const parse = jest.spyOn(JSON, 'parse');
     const requireStaff = jest
       .spyOn(apiAuth, 'requireApiStaff')
@@ -108,12 +108,44 @@ describe('POST /api/applications', () => {
 
     await endpoint(req, res);
 
-    expect(parse).toHaveBeenCalledWith(req.body);
+    const parseIndex = parse.mock.calls.findIndex(
+      ([text]) => text === req.body,
+    );
+    expect(parseIndex).toBeGreaterThanOrEqual(0);
     expect(requireStaff).toHaveBeenCalledTimes(1);
     expect(requireStaff).toHaveBeenCalledWith(req, res);
+    expect(requireStaff.mock.invocationCallOrder[0]).toBeLessThan(
+      parse.mock.invocationCallOrder[parseIndex],
+    );
   });
 
-  it('rejects malformed request bodies before calling the backend', async () => {
+  it('returns 401 without parsing the body when there is no staff session and the body is malformed', async () => {
+    jest
+      .spyOn(apiAuth, 'requireApiStaff')
+      .mockImplementation(async (_req, res) => {
+        res.status(StatusCodes.UNAUTHORIZED).json({ message: 'Unauthorized' });
+        return undefined;
+      });
+    const parse = jest.spyOn(JSON, 'parse');
+    const add = jest.spyOn(applicationApi, 'addApplication');
+    const consoleError = jest.spyOn(console, 'error').mockImplementation();
+    const { req, res } = createMocks({
+      method: 'POST',
+      body: '{' as unknown as RequestOptions['body'],
+    });
+
+    await endpoint(req, res);
+
+    expect(res.statusCode).toBe(StatusCodes.UNAUTHORIZED);
+    expect(parse).not.toHaveBeenCalledWith('{');
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it('rejects malformed request bodies from staff before calling the backend', async () => {
+    jest
+      .spyOn(apiAuth, 'requireApiStaff')
+      .mockResolvedValue(generateHRUserWithPermissions(UserRole.Officer));
     const add = jest.spyOn(applicationApi, 'addApplication');
     jest.spyOn(console, 'error').mockImplementation();
     const { req, res } = createMocks({

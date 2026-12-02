@@ -125,6 +125,7 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
     APPLICATION_UNNASIGNED,
     page,
     pageSize,
+    context.req,
   );
 
   return {

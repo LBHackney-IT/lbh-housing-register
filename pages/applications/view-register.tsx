@@ -165,12 +165,12 @@ export const getServerSideProps: GetServerSideProps<PageProps> = async (
     pageSize: string;
   };
 
-  const applicationStatusCounts = await getApplicationStatusCounts();
+  const applicationStatusCounts = await getApplicationStatusCounts(context.req);
 
   const applications =
     status === ''
-      ? await getApplications(page, pageSize)
-      : await getApplicationsByStatus(status, page, pageSize);
+      ? await getApplications(page, pageSize, context.req)
+      : await getApplicationsByStatus(status, page, pageSize, context.req);
 
   return {
     props: { user, applications, applicationStatusCounts, page, pageSize },

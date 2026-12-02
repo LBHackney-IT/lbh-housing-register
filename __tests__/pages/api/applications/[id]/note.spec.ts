@@ -30,7 +30,7 @@ describe('authorization', () => {
 
   it('returns status code 403 and error message when access is forbidden', async () => {
     jest
-      .spyOn(requestAuth, 'getApplicationAccess')
+      .spyOn(requestAuth, 'getStaffWriteAccess')
       .mockResolvedValue('forbidden');
 
     const { req, res } = generateMockRequestResponseWithStaffSession({
@@ -48,9 +48,7 @@ describe('authorization', () => {
   });
 
   it('returns status code 200 when access is allowed', async () => {
-    jest
-      .spyOn(requestAuth, 'getApplicationAccess')
-      .mockResolvedValue('allowed');
+    jest.spyOn(requestAuth, 'getStaffWriteAccess').mockResolvedValue('allowed');
 
     const { req, res } = generateMockRequestResponseWithStaffSession({
       sessionToken: signedToken,
@@ -65,11 +63,41 @@ describe('authorization', () => {
     expect(res.statusCode).toBe(StatusCodes.OK);
   });
 
-  it('returns 400 without checking authorisation when the request body cannot be parsed', async () => {
-    const getApplicationAccessSpy = jest.spyOn(
-      requestAuth,
-      'getApplicationAccess',
-    );
+  it.each([
+    ['forbidden', StatusCodes.FORBIDDEN],
+    ['unauthenticated', StatusCodes.UNAUTHORIZED],
+  ] as const)(
+    'returns the %s status without parsing the body when access is denied and the body is malformed',
+    async (access, expectedStatus) => {
+      jest.spyOn(requestAuth, 'getStaffWriteAccess').mockResolvedValue(access);
+      const parse = jest.spyOn(JSON, 'parse');
+      const consoleError = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      const addNote = jest.spyOn(applicationApi, 'addNoteToHistory');
+      addNote.mockClear();
+
+      const { req, res } = generateMockRequestResponseWithStaffSession({
+        sessionToken: signedToken,
+        requestBody: 'not-json',
+        method: 'POST',
+      });
+      req.query.id = applicationId;
+
+      await endpoint(req, res);
+
+      expect(res.statusCode).toBe(expectedStatus);
+      expect(parse).not.toHaveBeenCalledWith('not-json');
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(addNote).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns 400 when access is allowed but the request body cannot be parsed', async () => {
+    const getStaffWriteAccessSpy = jest
+      .spyOn(requestAuth, 'getStaffWriteAccess')
+      .mockResolvedValue('allowed');
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const { req, res } = generateMockRequestResponseWithStaffSession({
       sessionToken: signedToken,
@@ -81,7 +109,7 @@ describe('authorization', () => {
 
     await endpoint(req, res);
 
-    expect(getApplicationAccessSpy).not.toHaveBeenCalled();
+    expect(getStaffWriteAccessSpy).toHaveBeenCalled();
     expect(res.statusCode).toBe(StatusCodes.BAD_REQUEST);
     expect(res._getJSONData()).toStrictEqual({
       message: 'Unable to parse request',
@@ -89,9 +117,7 @@ describe('authorization', () => {
   });
 
   it('forwards the backend status and body when addNoteToHistory fails with an axios error', async () => {
-    jest
-      .spyOn(requestAuth, 'getApplicationAccess')
-      .mockResolvedValue('allowed');
+    jest.spyOn(requestAuth, 'getStaffWriteAccess').mockResolvedValue('allowed');
 
     const axiosErrorStatusCode = StatusCodes.BAD_GATEWAY;
     const axiosErrorData = { message: 'upstream failure' };

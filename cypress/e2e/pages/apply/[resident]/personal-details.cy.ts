@@ -49,6 +49,52 @@ describe('Apply resident section page', () => {
     );
   };
 
+  it("sends only the details a resident owns, with the resident's own token, when saving", () => {
+    cy.mockHousingRegisterApiGetApplications(applicationId, application, true);
+    cy.mockHousingRegisterApiPatchApplication(applicationId, application);
+    cy.intercept('PATCH', '**/api/applications/*').as('saveApplication');
+
+    openPersonalDetails();
+    ApplyResidentPersonalDetailsPage.getPhoneNumberInput().type(phoneNumber);
+    ApplyResidentPersonalDetailsPage.getSubmitButton().scrollIntoView().click();
+    cy.wait('@saveApplication');
+
+    cy.getCookie('housing_user').then((cookie) => {
+      cy.getE2eCapturedRequests(
+        Cypress.expose('HOUSING_REGISTER_API') as string,
+        'PATCH',
+        `/applications/${applicationId}`,
+      ).then((requests) => {
+        const [{ body, headers }] = requests as {
+          body: {
+            mainApplicant: Record<string, unknown>;
+            otherMembers: Record<string, unknown>[];
+          };
+          headers: Record<string, string>;
+        }[];
+
+        // The backend only accepts a resident's save with their own token.
+        expect(headers['x-resident-token']).to.eq(cookie?.value);
+
+        // Status, assessment, submittedAt and the like are set by the
+        // backend or by staff, so a resident's save must never carry them.
+        expect(body).to.have.all.keys('id', 'mainApplicant', 'otherMembers');
+        const residentOwned = [
+          'person',
+          'address',
+          'contactInformation',
+          'questions',
+        ];
+        expect(residentOwned).to.include.members(
+          Object.keys(body.mainApplicant),
+        );
+        body.otherMembers.forEach((member) => {
+          expect(residentOwned).to.include.members(Object.keys(member));
+        });
+      });
+    });
+  });
+
   it('locks the email address the resident signs in with', () => {
     cy.mockHousingRegisterApiGetApplications(applicationId, application, true);
 

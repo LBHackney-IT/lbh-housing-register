@@ -103,7 +103,7 @@ export const getServerSideProps: GetServerSideProps = async (
   if ('redirect' in authorization) return authorization;
   const { user } = authorization;
 
-  const reportNames = (await listNovaletExports(30)) as Report[];
+  const reportNames = (await listNovaletExports(30, context.req)) as Report[];
 
   return {
     props: { user, reportsData: reportNames },

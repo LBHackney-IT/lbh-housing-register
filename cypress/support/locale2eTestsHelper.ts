@@ -55,6 +55,7 @@ export const visitHomepageSignInAndVerify = (
     .toString();
 
   cy.intercept('POST', '**/api/resident-auth/generate').as('localAuthGenerate'); // This intercept doens't actually mock anything. We capture the request so we can wait for sign-in backend completion before entering the verification code. This avoids breaking tests on first load.
+  cy.intercept('POST', '**/api/resident-auth/verify').as('localAuthVerify'); // Captured so the helper only returns once the resident session cookie has been set.
 
   HomePage.visit(applicationId);
   HomePage.getCookiesButton().click();
@@ -71,6 +72,7 @@ export const visitHomepageSignInAndVerify = (
     .scrollIntoView()
     .type(verificationCode, { delay: 0 });
   VerifyPage.getVerifySubmitButton().scrollIntoView().click();
+  cy.wait('@localAuthVerify').its('response.statusCode').should('eq', 200);
 };
 
 export interface SignUpFormDetails {

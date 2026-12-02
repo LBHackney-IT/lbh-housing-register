@@ -17,17 +17,6 @@ const endpoint: NextApiHandler = async (
     return;
   }
 
-  let request: AddNoteToHistoryRequest;
-  try {
-    request = JSON.parse(req.body);
-  } catch (error) {
-    console.error('Unable to parse note request body', error);
-    res
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ message: 'Unable to parse request' });
-    return;
-  }
-
   const id = req.query.id as string;
 
   const access = await getStaffWriteAccess(req);
@@ -42,6 +31,17 @@ const endpoint: NextApiHandler = async (
         message:
           access === 'unauthenticated' ? 'Unauthorized' : 'Access denied',
       });
+    return;
+  }
+
+  let request: AddNoteToHistoryRequest;
+  try {
+    request = JSON.parse(req.body);
+  } catch (error) {
+    console.error('Unable to parse note request body', error);
+    res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: 'Unable to parse request' });
     return;
   }
 

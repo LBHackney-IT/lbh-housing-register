@@ -19,25 +19,11 @@ const endpoint: NextApiHandler = async (
     return;
   }
 
-  let application: Application;
-  try {
-    application = JSON.parse(req.body);
-  } catch (error) {
-    console.error('Unable to parse application request body', error);
-    res
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ message: 'Unable to parse request' });
-    return;
-  }
-
   const id = req.query.id as string;
 
   try {
     const access = await getApplicationAccess(req, id);
-    if (access === 'allowed') {
-      const data = await updateApplication(application, id, req);
-      res.status(StatusCodes.OK).json(data);
-    } else {
+    if (access !== 'allowed') {
       res
         .status(
           access === 'unauthenticated'
@@ -48,7 +34,22 @@ const endpoint: NextApiHandler = async (
           message:
             access === 'unauthenticated' ? 'Unauthorized' : 'Access denied',
         });
+      return;
     }
+
+    let application: Application;
+    try {
+      application = JSON.parse(req.body);
+    } catch (error) {
+      console.error('Unable to parse application request body', error);
+      res
+        .status(StatusCodes.BAD_REQUEST)
+        .json({ message: 'Unable to parse request' });
+      return;
+    }
+
+    const data = await updateApplication(application, id, req);
+    res.status(StatusCodes.OK).json(data);
   } catch (error) {
     // Every branch below must write a response - previously the
     // "no response received" / "request setup failed" cases only

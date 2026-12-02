@@ -48,9 +48,12 @@ const endpoint: NextApiHandler = async (
       break;
     }
     case 'POST': {
-      // Staff-write-only (add-case). Parse first so isStaffAction can pick a
-      // more specific 403 message when the body includes privileged fields;
-      // it is not a second auth gate.
+      // Staff-write-only (add-case). Authenticate before touching the body.
+      // Parsing comes after so isStaffAction can pick a more specific 403
+      // message when the body includes privileged fields.
+      const staff = await requireApiStaff(req, res);
+      if (!staff) break;
+
       let application: Application;
       try {
         application = JSON.parse(req.body);
@@ -61,9 +64,6 @@ const endpoint: NextApiHandler = async (
           .json({ message: 'Unable to parse request' });
         break;
       }
-
-      const staff = await requireApiStaff(req, res);
-      if (!staff) break;
 
       if (hasReadOnlyPermissionOnly(staff)) {
         res.status(StatusCodes.FORBIDDEN).json({

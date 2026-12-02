@@ -87,12 +87,41 @@ describe('/api/applications/[id]/evidence', () => {
       expect(res.statusCode).toBe(StatusCodes.OK);
     });
 
-    it('returns 400 without checking authorisation when the request body cannot be parsed', async () => {
+    it.each([
+      ['forbidden', StatusCodes.FORBIDDEN],
+      ['unauthenticated', StatusCodes.UNAUTHORIZED],
+    ])(
+      'returns %s status without parsing the body when access is denied and the body is malformed',
+      async (access, expectedStatus) => {
+        accessSpy.mockReturnValue(access);
+        const parseSpy = jest.spyOn(JSON, 'parse');
+        const consoleSpy = jest
+          .spyOn(console, 'error')
+          .mockImplementation(() => undefined);
+
+        const { req, res } = mockEvidenceRequest('not-json');
+        parseSpy.mockClear();
+
+        await endpoint(req, res);
+
+        expect(res.statusCode).toBe(expectedStatus);
+        expect(parseSpy).not.toHaveBeenCalledWith('not-json');
+        expect(consoleSpy).not.toHaveBeenCalled();
+        expect(createEvidenceRequestSpy).not.toHaveBeenCalled();
+
+        parseSpy.mockRestore();
+        consoleSpy.mockRestore();
+      },
+    );
+
+    it('returns 400 when access is allowed but the request body cannot be parsed', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
       const { req, res } = mockEvidenceRequest('not-json');
 
       await endpoint(req, res);
 
-      expect(accessSpy).not.toHaveBeenCalled();
+      expect(accessSpy).toHaveBeenCalledWith(req, applicationId);
+      expect(createEvidenceRequestSpy).not.toHaveBeenCalled();
       expect(res.statusCode).toBe(StatusCodes.BAD_REQUEST);
       expect(res._getJSONData()).toStrictEqual({
         message: 'Unable to parse request',

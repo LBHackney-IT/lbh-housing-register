@@ -35,17 +35,6 @@ const endpoint: NextApiHandler = async (
     return;
   }
 
-  let request: CreateEvidenceRequest;
-  try {
-    request = JSON.parse(req.body);
-  } catch (error) {
-    console.error('Unable to parse evidence request body', error);
-    res
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ message: 'Unable to parse request' });
-    return;
-  }
-
   const id = req.query.id as string;
 
   const access = getResidentApplicationAccess(req, id);
@@ -63,7 +52,18 @@ const endpoint: NextApiHandler = async (
     return;
   }
 
-  const evidenceRequest = toEvidenceRequest(request);
+  let body: unknown;
+  try {
+    body = JSON.parse(req.body);
+  } catch (error) {
+    console.error('Unable to parse evidence request body', error);
+    res
+      .status(StatusCodes.BAD_REQUEST)
+      .json({ message: 'Unable to parse request' });
+    return;
+  }
+
+  const evidenceRequest = toEvidenceRequest(body);
   if (!evidenceRequest) {
     res
       .status(StatusCodes.BAD_REQUEST)

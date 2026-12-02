@@ -9,7 +9,10 @@ import {
   SummaryListRow as Row,
 } from '../../components/summary-list';
 import ApplicantSummary from '../../components/application/ApplicantSummary';
-import { selectApplicantsMemorised } from '../../lib/store/applicant';
+import {
+  applicantHasId,
+  selectApplicantsMemorised,
+} from '../../lib/store/applicant';
 import { useAppSelector } from '../../lib/store/hooks';
 import { applicationSteps } from '../../lib/utils/resident';
 import withApplication from '../../lib/hoc/withApplication';
@@ -40,6 +43,10 @@ const ApplicationPersonsOverview = (): JSX.Element => {
   const mainResident = useAppSelector((s) => s.application.mainApplicant);
   const application = useAppSelector((store) => store.application);
   const applicants = useAppSelector(selectApplicantsMemorised);
+
+  const mainApplicantCompleted = mainResident
+    ? applicationSteps(mainResident, true).remaining === 0
+    : false;
 
   const applicantsCompletedCount = applicants.filter((applicant) => {
     const tasks = applicationSteps(
@@ -75,30 +82,27 @@ const ApplicationPersonsOverview = (): JSX.Element => {
           return (
             <Row key={applicant.person?.id} verticalAlign="middle">
               <Key>
-                <ApplicantSummary
-                  applicant={applicant}
-                  isMainApplicant={applicant === application.mainApplicant}
-                  mainApplicantCompleted={
-                    mainResident
-                      ? applicationSteps(mainResident, true).remaining === 0
-                      : false
-                  }
-                  applicantNumber={index + 1}
-                  tasks={tasks}
-                  applicantLinkTestId={applicant.person?.id}
-                />
-              </Key>
-              {/* <Actions>
-                  {tasksRemaining == 0 ? (
-                    <Tag content="Completed" variant="green" />
-                  ) : (
-                    <Tag
-                      content={`${tasksRemaining} task${
-                        tasksRemaining > 1 ? 's' : ''
-                      } to do`}
-                    />
+                <div className="lbh-applicant-summary-key">
+                  <ApplicantSummary
+                    applicant={applicant}
+                    isMainApplicant={applicant === application.mainApplicant}
+                    mainApplicantCompleted={mainApplicantCompleted}
+                    applicantNumber={index + 1}
+                    tasks={tasks}
+                    applicantLinkTestId={applicant.person?.id}
+                  />
+                  {tasks.remaining === 0 && applicantHasId(applicant) && (
+                    <ButtonLink
+                      href={`/apply/${applicant.person.id}/summary`}
+                      secondary={true}
+                      additionalCssClasses="lbh-!-margin-top-0 lbh-!-margin-bottom-0"
+                      dataTestId={`test-apply-overview-check-answers-${applicant.person.id}`}
+                    >
+                      Check answers
+                    </ButtonLink>
                   )}
-                </Actions> */}
+                </div>
+              </Key>
             </Row>
           );
         })}
